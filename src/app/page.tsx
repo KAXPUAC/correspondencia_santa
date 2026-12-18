@@ -104,6 +104,10 @@ export default function HomePage() {
     const [cartasRecientes, setCartasRecientes] = useState<CartaGuardada[]>([]);
     const [cargandoRecientes, setCargandoRecientes] = useState(true);
     const [errorRecientes, setErrorRecientes] = useState<string | null>(null);
+    const [busquedaRecientes, setBusquedaRecientes] = useState("");
+    const [filtroEstilo, setFiltroEstilo] = useState<
+        "todos" | Exclude<EstiloSantaId, "aleatorio">
+    >("todos");
     const tabPostalRef = useRef<HTMLButtonElement>(null);
     const tabRecientesRef = useRef<HTMLButtonElement>(null);
 
@@ -344,6 +348,19 @@ export default function HomePage() {
         100,
         Math.round((carta.length / MAX_CARTA_LENGTH) * 100)
     );
+
+    const terminoBusqueda = busquedaRecientes.trim().toLowerCase();
+    const cartasFiltradas = cartasRecientes.filter((item) => {
+        if (filtroEstilo !== "todos" && item.estilo !== filtroEstilo) {
+            return false;
+        }
+        if (!terminoBusqueda) return true;
+        return (
+            item.nombre.toLowerCase().includes(terminoBusqueda) ||
+            item.ciudad.toLowerCase().includes(terminoBusqueda) ||
+            (item.deseo?.toLowerCase().includes(terminoBusqueda) ?? false)
+        );
+    });
 
     return (
         <>
@@ -801,8 +818,68 @@ export default function HomePage() {
                                         </p>
                                     </div>
                                 ) : (
-                                    <ul className="paper-scroll grid max-h-[540px] grid-cols-1 gap-3.5 overflow-y-auto p-1 sm:grid-cols-2">
-                                        {cartasRecientes.map((item, idx) => {
+                                    <div className="space-y-3.5">
+                                        {/* Buscador y filtros por estilo */}
+                                        <div className="parchment-card flex flex-col gap-2.5 rounded-2xl p-3 sm:flex-row sm:items-center sm:justify-between">
+                                            <input
+                                                type="search"
+                                                aria-label="Buscar cartas por nombre, ciudad o deseo"
+                                                value={busquedaRecientes}
+                                                onChange={(e) => setBusquedaRecientes(e.target.value)}
+                                                placeholder="Buscar por nombre, ciudad o deseo..."
+                                                className="parchment-inset h-9 w-full rounded-xl px-3 text-xs text-[#2b2118] placeholder:text-[#8f7455] focus:border-[#b8292f] focus:ring-2 focus:ring-[#b8292f]/20 focus:outline-none sm:max-w-xs"
+                                            />
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                {(
+                                                    [
+                                                        {id: "todos", label: "Todos"},
+                                                        {id: "clasico", label: "Clásico"},
+                                                        {id: "elfos", label: "Elfos"},
+                                                        {id: "poetico", label: "Poético"},
+                                                    ] as const
+                                                ).map((op) => {
+                                                    const activo = filtroEstilo === op.id;
+                                                    return (
+                                                        <button
+                                                            key={op.id}
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setFiltroEstilo(op.id);
+                                                                playPaperTap(sonidoActivo);
+                                                            }}
+                                                            className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                                                                activo
+                                                                    ? "bg-[#194a38] text-[#fdf8ee] shadow-xs"
+                                                                    : "border border-[#9a7644]/30 bg-[#fffaf0]/80 text-[#4a3623] hover:bg-[#f7ebd4]"
+                                                            }`}
+                                                        >
+                                                            {op.label}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+
+                                        {cartasFiltradas.length === 0 ? (
+                                            <div className="parchment-card flex min-h-[220px] flex-col items-center justify-center rounded-2xl p-6 text-center">
+                                                <p className="font-serif text-base font-bold text-[#2b2118]">
+                                                    No hay cartas que coincidan con tu búsqueda
+                                                </p>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setBusquedaRecientes("");
+                                                        setFiltroEstilo("todos");
+                                                        playPaperTap(sonidoActivo);
+                                                    }}
+                                                    className="mt-3 cursor-pointer rounded-full bg-[#194a38] px-4 py-1.5 text-xs font-semibold text-[#fdf8ee] transition hover:bg-[#133a2c]"
+                                                >
+                                                    Limpiar filtros
+                                                </button>
+                                            </div>
+                                        ) : (
+                                            <ul className="paper-scroll grid max-h-[540px] grid-cols-1 gap-3.5 overflow-y-auto p-1 sm:grid-cols-2">
+                                                {cartasFiltradas.map((item, idx) => {
                                             const seleccionada = postalActual?.id === item.id;
                                             const tiltClass =
                                                 idx % 2 === 0 ? "-rotate-[0.6deg]" : "rotate-[0.6deg]";
@@ -866,7 +943,9 @@ export default function HomePage() {
                                                 </li>
                                             );
                                         })}
-                                    </ul>
+                                            </ul>
+                                        )}
+                                    </div>
                                 )}
                             </div>
                         )}

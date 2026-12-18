@@ -338,6 +338,44 @@ body {
   animation: sparkle-burst 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes seal-press {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px) scale(1.38);
+    filter: drop-shadow(0 12px 14px rgba(184, 41, 47, 0.35));
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(2px) scale(0.92);
+    filter: drop-shadow(0 0 18px rgba(212, 163, 74, 0.85));
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: drop-shadow(0 4px 8px rgba(184, 41, 47, 0.25));
+  }
+}
+
+.animate-seal-press {
+  animation: seal-press 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes flap-close {
+  0% {
+    transform: rotateX(45deg);
+    opacity: 0.55;
+  }
+  100% {
+    transform: rotateX(0deg);
+    opacity: 1;
+  }
+}
+
+.animate-flap-close {
+  transform-origin: top center;
+  animation: flap-close 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .snowflake,
   .star-twinkle,
@@ -347,6 +385,8 @@ body {
   .animate-card-enter,
   .animate-wax-stamp,
   .animate-envelope-float,
+  .animate-seal-press,
+  .animate-flap-close,
   .fairy-bulb,
   .sparkle-particle {
     animation: none;
