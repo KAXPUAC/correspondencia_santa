@@ -4,9 +4,11 @@ import {
     guardarCartaEnFirestore,
     obtenerCartasRecientesFirestore,
 } from "@/lib/firestore";
+import {checkRateLimit} from "@/lib/rate-limit";
 import {
-    MAX_CARTA_LENGTH,
+    validarDatosCarta,
     type CartaGuardada,
+    type EstiloSantaId,
 } from "@/lib/santa";
 
 const MODEL_NAME = "gemini-3.8-flash";
@@ -19,11 +21,18 @@ const ai = new GoogleGenAI({
     location: LOCATION,
 });
 
-const ESTILOS_SANTA = [
-    "Estilo Clásico y Cálido: tono hogareño y entrañable, evocando la chimenea encendida, el chocolate caliente y la emoción de la Nochebuena.",
-    "Estilo Divertido con Elfos: tono alegre e ingenioso, incluyendo alguna anécdota breve y simpática de los elfos en el taller, galletas de jengibre o Rodolfo.",
-    "Estilo Poético y Mágico: tono evocador y luminoso, mencionando el brillo de la aurora boreal, la nieve silenciosa y la magia de los deseos sinceros.",
-];
+const ESTILOS_SANTA_MAP: Record<Exclude<EstiloSantaId, "aleatorio">, string> = {
+    clasico:
+        "Estilo Clásico y Cálido: tono hogareño y entrañable, evocando la chimenea encendida, el chocolate caliente y la emoción de la Nochebuena.",
+    elfos:
+        "Estilo Divertido con Elfos: tono alegre e ingenioso, incluyendo alguna anécdota breve y simpática de los elfos en el taller, galletas de jengibre o Rodolfo.",
+    poetico:
+        "Estilo Poético y Mágico: tono evocador y luminoso, mencionando el brillo de la aurora boreal, la nieve silenciosa y la magia de los deseos sinceros.",
+};
+
+const ESTILOS_SANTA_KEYS = Object.keys(ESTILOS_SANTA_MAP) as Array<
+    Exclude<EstiloSantaId, "aleatorio">
+>;
 
 const SANTA_SYSTEM_INSTRUCTION = [
     "Eres Santa Claus respondiendo personalmente desde la Oficina Postal y Centro de Logística del Polo Norte.",
@@ -41,18 +50,22 @@ async function generarRespuestaSanta({
                                          nombre,
                                          ciudad,
                                          carta,
+                                         deseo,
+                                         estilo,
                                      }: {
     nombre: string;
     ciudad: string;
     carta: string;
+    deseo?: string;
+    estilo: Exclude<EstiloSantaId, "aleatorio">;
 }): Promise<string> {
-    const estiloAleatorio =
-        ESTILOS_SANTA[Math.floor(Math.random() * ESTILOS_SANTA.length)];
+    const estiloTexto = ESTILOS_SANTA_MAP[estilo];
 
     const contents = [
-        `Tono asignado para esta postal: ${estiloAleatorio}`,
+        `Tono asignado para esta postal: ${estiloTexto}`,
         `Remitente: ${nombre}`,
         `Ciudad de destino: ${ciudad}`,
+        ...(deseo ? [`Deseo o regalo principal: ${deseo}`] : []),
         "<carta_recibida>",
         carta,
         "</carta_recibida>",
@@ -95,6 +108,25 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+    const forwardedFor = request.headers.get("x-forwarded-for");
+    const clientIp =
+        forwardedFor?.split(",")[0]?.trim() ||
+        request.headers.get("x-real-ip") ||
+        "unknown";
+    const rate = checkRateLimit(`carta:${clientIp}`, 10, 60_000);
+    if (!rate.allowed) {
+        return NextResponse.json(
+            {
+                error:
+                    "Los elfos están procesando muchas cartas en este momento. Intenta de nuevo en unos segundos.",
+            },
+            {
+                status: 429,
+                headers: {"Retry-After": String(rate.retryAfterSeconds)},
+            }
+        );
+    }
+
     let body: unknown;
 
     try {
@@ -113,32 +145,27 @@ export async function POST(request: Request) {
         );
     }
 
-    const raw = body as Record<string, unknown>;
-    const nombre = typeof raw.nombre === "string" ? raw.nombre.trim() : "";
-    const ciudad = typeof raw.ciudad === "string" ? raw.ciudad.trim() : "";
-    const carta = typeof raw.carta === "string" ? raw.carta.trim() : "";
-
-    if (!nombre || !ciudad || !carta) {
-        return NextResponse.json(
-            {
-                error:
-                    "Por favor completa los tres campos: tu nombre, tu ciudad y tu carta para Santa.",
-            },
-            {status: 400}
-        );
+    const validacion = validarDatosCarta(body as Record<string, unknown>);
+    if (!validacion.ok) {
+        return NextResponse.json({error: validacion.error}, {status: 400});
     }
 
-    if (carta.length > MAX_CARTA_LENGTH) {
-        return NextResponse.json(
-            {
-                error: `Tu carta no puede superar los ${MAX_CARTA_LENGTH} caracteres.`,
-            },
-            {status: 400}
-        );
-    }
+    const {nombre, ciudad, carta, deseo, estilo} = validacion.datos;
+    const estiloAplicado: Exclude<EstiloSantaId, "aleatorio"> =
+        estilo && estilo !== "aleatorio"
+            ? estilo
+            : ESTILOS_SANTA_KEYS[
+                Math.floor(Math.random() * ESTILOS_SANTA_KEYS.length)
+                ];
 
     try {
-        const respuesta = await generarRespuestaSanta({nombre, ciudad, carta});
+        const respuesta = await generarRespuestaSanta({
+            nombre,
+            ciudad,
+            carta,
+            deseo: deseo || undefined,
+            estilo: estiloAplicado,
+        });
 
         let cartaId: string | undefined;
         try {
@@ -147,6 +174,8 @@ export async function POST(request: Request) {
                 ciudad,
                 carta,
                 respuesta,
+                deseo: deseo || undefined,
+                estilo: estiloAplicado,
             });
         } catch (firestoreErr) {
             console.error("Error guardando carta en Firestore:", firestoreErr);
@@ -161,6 +190,8 @@ export async function POST(request: Request) {
             respuesta,
             fecha: ahora,
             createdAt: ahora,
+            ...(deseo ? {deseo} : {}),
+            estilo: estiloAplicado,
         };
 
         return NextResponse.json(

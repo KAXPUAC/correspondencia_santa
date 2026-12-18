@@ -38,13 +38,22 @@ export async function guardarCartaEnFirestore(
     datos: DatosCarta & { respuesta: string }
 ): Promise<string> {
     const db = getFirestoreClient();
-    const docRef = await db.collection(COLLECTION_CARTAS).add({
+    const docData: Record<string, unknown> = {
         nombre: datos.nombre,
         ciudad: datos.ciudad,
         carta: datos.carta,
         respuesta: datos.respuesta,
         createdAt: FieldValue.serverTimestamp(),
-    });
+    };
+
+    if (datos.deseo) {
+        docData.deseo = datos.deseo;
+    }
+    if (datos.estilo) {
+        docData.estilo = datos.estilo;
+    }
+
+    const docRef = await db.collection(COLLECTION_CARTAS).add(docData);
     return docRef.id;
 }
 
@@ -64,12 +73,19 @@ export async function obtenerCartasRecientesFirestore(
 
     return snapshot.docs.map((doc) => {
         const data = doc.data();
-        return {
+        const item: CartaResumen = {
             id: doc.id,
             nombre: typeof data.nombre === "string" ? data.nombre : "",
             ciudad: typeof data.ciudad === "string" ? data.ciudad : "",
             respuesta: typeof data.respuesta === "string" ? data.respuesta : "",
             createdAt: formatCreatedAt(data.createdAt),
         };
+        if (typeof data.deseo === "string" && data.deseo.trim()) {
+            item.deseo = data.deseo.trim();
+        }
+        if (typeof data.estilo === "string" && data.estilo.trim()) {
+            item.estilo = data.estilo.trim();
+        }
+        return item;
     });
 }
