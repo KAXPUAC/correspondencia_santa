@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { WaxSeal } from "@/components/WaxSeal";
-import type { CartaGuardada } from "@/lib/santa";
+import { obtenerEtiquetaEstilo, type CartaGuardada } from "@/lib/santa";
 
 interface InteractivePostcardProps {
   postal: CartaGuardada;
@@ -25,6 +25,7 @@ export function InteractivePostcard({
   const [volteada, setVolteada] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const fechaPostal = postal.createdAt ?? postal.fecha ?? "";
+  const etiquetaEstilo = obtenerEtiquetaEstilo(postal.estilo);
 
   function manejarVolteo() {
     onFlipSound?.();
@@ -148,6 +149,14 @@ export function InteractivePostcard({
     ctx.font = "bold 15px sans-serif";
     ctx.fillText("TALLER DEL POLO NORTE", 160, height - 70);
 
+    if (postal.deseo) {
+      ctx.fillStyle = "#6b533b";
+      ctx.font = "italic 17px Georgia, serif";
+      ctx.textAlign = "right";
+      ctx.fillText(`✦ Deseo: ${postal.deseo}`, width - 64, height - 84, width - 480);
+      ctx.textAlign = "left";
+    }
+
     const slug = postal.nombre
       .toLowerCase()
       .replace(/[^a-z0-9]+/gi, "-")
@@ -193,6 +202,11 @@ export function InteractivePostcard({
                     <span className="rounded-full border border-[#9a7644]/30 bg-[#fffaf0] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#6b533b]">
                       {codigoRastreo}
                     </span>
+                    {etiquetaEstilo && (
+                      <span className="rounded-full border border-[#194a38]/25 bg-[#194a38]/10 px-2 py-0.5 text-[10px] font-semibold text-[#194a38]">
+                        {etiquetaEstilo}
+                      </span>
+                    )}
                   </div>
                   <h3 className="mt-1.5 font-serif text-xl font-bold text-[#2b2118] sm:text-2xl">
                     Para: {postal.nombre}
@@ -226,6 +240,13 @@ export function InteractivePostcard({
               <p className="font-serif text-[15.5px] leading-[1.78] text-[#2b2118] sm:text-[17px]">
                 {postal.respuesta}
               </p>
+
+              {postal.deseo && (
+                <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#9a7644]/30 bg-[#fffaf0]/80 px-3 py-1 text-xs font-semibold text-[#6b533b]">
+                  <span aria-hidden="true">✦</span>
+                  <span>Deseo principal: {postal.deseo}</span>
+                </div>
+              )}
 
               {/* Firma y Sello de lacre */}
               <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#9a7644]/25 pt-4">

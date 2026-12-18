@@ -11,7 +11,15 @@ import {InteractivePostcard} from "@/components/InteractivePostcard";
 import {Snowfall} from "@/components/Snowfall";
 import {WaxSeal} from "@/components/WaxSeal";
 import {WinterLandscape} from "@/components/WinterLandscape";
-import {MAX_CARTA_LENGTH, type CartaGuardada} from "@/lib/santa";
+import {
+    ESTILOS_SANTA_OPCIONES,
+    MAX_CARTA_LENGTH,
+    MAX_CIUDAD_LENGTH,
+    MAX_DESEO_LENGTH,
+    MAX_NOMBRE_LENGTH,
+    type CartaGuardada,
+    type EstiloSantaId,
+} from "@/lib/santa";
 import {
     playPaperTap,
     playSleighChime,
@@ -85,6 +93,8 @@ export default function HomePage() {
     const [musicaActiva, setMusicaActiva] = useState(false);
     const [nombre, setNombre] = useState("");
     const [ciudad, setCiudad] = useState("");
+    const [deseo, setDeseo] = useState("");
+    const [estilo, setEstilo] = useState<EstiloSantaId>("aleatorio");
     const [carta, setCarta] = useState("");
     const [tabActiva, setTabActiva] = useState<TabActiva>("postal");
     const [enviando, setEnviando] = useState(false);
@@ -93,6 +103,7 @@ export default function HomePage() {
     const [mostrarChispas, setMostrarChispas] = useState(false);
     const [cartasRecientes, setCartasRecientes] = useState<CartaGuardada[]>([]);
     const [cargandoRecientes, setCargandoRecientes] = useState(true);
+    const [errorRecientes, setErrorRecientes] = useState<string | null>(null);
     const tabPostalRef = useRef<HTMLButtonElement>(null);
     const tabRecientesRef = useRef<HTMLButtonElement>(null);
 
@@ -131,22 +142,38 @@ export default function HomePage() {
         };
     }, [musicaActiva]);
 
-    async function fetchCartasRecientes(): Promise<CartaGuardada[] | null> {
+    async function fetchCartasRecientes(): Promise<{
+        cartas: CartaGuardada[] | null;
+        error: string | null;
+    }> {
         try {
             const res = await fetch("/api/cartas", {cache: "no-store"});
-            if (!res.ok) return null;
+            if (!res.ok) {
+                return {
+                    cartas: null,
+                    error: "No pudimos consultar el archivador del Polo Norte.",
+                };
+            }
             const data = (await res.json()) as { cartas?: CartaGuardada[] };
-            return Array.isArray(data.cartas) ? data.cartas : null;
+            return {
+                cartas: Array.isArray(data.cartas) ? data.cartas : null,
+                error: null,
+            };
         } catch {
-            return null;
+            return {
+                cartas: null,
+                error: "No pudimos conectar con el archivador del Polo Norte.",
+            };
         }
     }
 
     async function cargarCartasRecientes() {
-        const cartas = await fetchCartasRecientes();
+        setCargandoRecientes(true);
+        const {cartas, error: fetchError} = await fetchCartasRecientes();
         if (cartas) {
             setCartasRecientes(cartas);
         }
+        setErrorRecientes(fetchError);
         setCargandoRecientes(false);
     }
 
@@ -154,11 +181,12 @@ export default function HomePage() {
         let cancelado = false;
 
         async function inicializarCartas() {
-            const cartas = await fetchCartasRecientes();
+            const {cartas, error: fetchError} = await fetchCartasRecientes();
             if (!cancelado) {
                 if (cartas) {
                     setCartasRecientes(cartas);
                 }
+                setErrorRecientes(fetchError);
                 setCargandoRecientes(false);
             }
         }
@@ -192,11 +220,33 @@ export default function HomePage() {
 
         const nombreLimpio = nombre.trim();
         const ciudadLimpia = ciudad.trim();
+        const deseoLimpio = deseo.trim();
         const cartaLimpia = carta.trim();
 
         if (!nombreLimpio || !ciudadLimpia || !cartaLimpia) {
             setError(
                 "Por favor completa los tres campos: tu nombre, tu ciudad y tu carta para Santa."
+            );
+            return;
+        }
+
+        if (nombreLimpio.length > MAX_NOMBRE_LENGTH) {
+            setError(
+                `Tu nombre no puede superar los ${MAX_NOMBRE_LENGTH} caracteres.`
+            );
+            return;
+        }
+
+        if (ciudadLimpia.length > MAX_CIUDAD_LENGTH) {
+            setError(
+                `Tu ciudad no puede superar los ${MAX_CIUDAD_LENGTH} caracteres.`
+            );
+            return;
+        }
+
+        if (deseoLimpio.length > MAX_DESEO_LENGTH) {
+            setError(
+                `Tu deseo principal no puede superar los ${MAX_DESEO_LENGTH} caracteres.`
             );
             return;
         }
@@ -219,6 +269,8 @@ export default function HomePage() {
                 body: JSON.stringify({
                     nombre: nombreLimpio,
                     ciudad: ciudadLimpia,
+                    deseo: deseoLimpio || undefined,
+                    estilo,
                     carta: cartaLimpia,
                 }),
             });
@@ -254,6 +306,7 @@ export default function HomePage() {
                 cartaRecibida,
                 ...prev.filter((item) => item.id !== cartaRecibida.id),
             ]);
+            setDeseo("");
             setCarta("");
             playSleighChime(sonidoActivo);
             setMostrarChispas(true);
@@ -373,7 +426,7 @@ export default function HomePage() {
                                         name="nombre"
                                         type="text"
                                         required
-                                        maxLength={80}
+                                        maxLength={MAX_NOMBRE_LENGTH}
                                         value={nombre}
                                         onKeyDown={manejarSonidoTecla}
                                         onChange={(e) => {
@@ -397,7 +450,7 @@ export default function HomePage() {
                                         name="ciudad"
                                         type="text"
                                         required
-                                        maxLength={80}
+                                        maxLength={MAX_CIUDAD_LENGTH}
                                         value={ciudad}
                                         onKeyDown={manejarSonidoTecla}
                                         onChange={(e) => {
@@ -407,6 +460,67 @@ export default function HomePage() {
                                         placeholder="Ej. Ciudad de México"
                                         className="parchment-inset w-full rounded-xl px-3.5 py-2.5 text-sm text-[#2b2118] placeholder:text-[#8f7455] transition focus:border-[#b8292f] focus:ring-2 focus:ring-[#b8292f]/20 focus:outline-none"
                                     />
+                                </div>
+                            </div>
+
+                            {/* Deseo principal + Estilo de Santa */}
+                            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                                <div className="flex flex-col">
+                                    <div className="mb-1.5 flex min-h-4 items-center justify-between gap-2">
+                                        <label
+                                            htmlFor="deseo"
+                                            className="truncate text-xs font-bold tracking-wide text-[#4a3623] uppercase"
+                                        >
+                                            Deseo{" "}
+                                            <span className="font-normal text-[#8f7455] lowercase">
+                                                (opcional)
+                                            </span>
+                                        </label>
+                                        <span className="shrink-0 font-mono text-[11px] font-semibold tabular-nums text-[#6b533b]">
+                                            {deseo.length}/{MAX_DESEO_LENGTH}
+                                        </span>
+                                    </div>
+                                    <input
+                                        id="deseo"
+                                        name="deseo"
+                                        type="text"
+                                        maxLength={MAX_DESEO_LENGTH}
+                                        value={deseo}
+                                        onKeyDown={manejarSonidoTecla}
+                                        onChange={(e) => {
+                                            setDeseo(e.target.value);
+                                            if (error) setError(null);
+                                        }}
+                                        placeholder="Ej. Un telescopio para ver estrellas"
+                                        className="parchment-inset mt-auto h-[42px] w-full rounded-xl px-3.5 text-sm text-[#2b2118] placeholder:text-[#8f7455] transition focus:border-[#b8292f] focus:ring-2 focus:ring-[#b8292f]/20 focus:outline-none"
+                                    />
+                                </div>
+
+                                <div className="flex flex-col">
+                                    <div className="mb-1.5 flex min-h-4 items-center justify-between gap-2">
+                                        <label
+                                            htmlFor="estilo"
+                                            className="truncate text-xs font-bold tracking-wide text-[#4a3623] uppercase"
+                                        >
+                                            Estilo de Santa
+                                        </label>
+                                    </div>
+                                    <select
+                                        id="estilo"
+                                        name="estilo"
+                                        value={estilo}
+                                        onChange={(e) => {
+                                            setEstilo(e.target.value as EstiloSantaId);
+                                            playPaperTap(sonidoActivo);
+                                        }}
+                                        className="parchment-inset mt-auto h-[42px] w-full cursor-pointer rounded-xl px-3.5 text-sm text-[#2b2118] transition focus:border-[#b8292f] focus:ring-2 focus:ring-[#b8292f]/20 focus:outline-none"
+                                    >
+                                        {ESTILOS_SANTA_OPCIONES.map((op) => (
+                                            <option key={op.id} value={op.id}>
+                                                {op.etiqueta}
+                                            </option>
+                                        ))}
+                                    </select>
                                 </div>
                             </div>
 
@@ -658,6 +772,20 @@ export default function HomePage() {
                                         className="parchment-card flex min-h-[300px] items-center justify-center rounded-2xl p-8 text-sm font-medium text-[#6b533b]">
                                         Consultando el archivador postal del Polo Norte...
                                     </div>
+                                ) : errorRecientes && cartasRecientes.length === 0 ? (
+                                    <div
+                                        className="parchment-card flex min-h-[300px] flex-col items-center justify-center rounded-2xl p-8 text-center">
+                                        <p className="font-serif text-lg font-bold text-[#2b2118]">
+                                            {errorRecientes}
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={() => void cargarCartasRecientes()}
+                                            className="mt-4 cursor-pointer rounded-full bg-[#194a38] px-4 py-2 text-xs font-semibold text-[#fdf8ee] transition hover:bg-[#133a2c]"
+                                        >
+                                            Reintentar
+                                        </button>
+                                    </div>
                                 ) : cartasRecientes.length === 0 ? (
                                     <div
                                         className="parchment-card flex min-h-[300px] flex-col items-center justify-center rounded-2xl p-8 text-center">
@@ -716,6 +844,12 @@ export default function HomePage() {
                                                         <p className="mt-3 line-clamp-2 font-script text-base leading-snug text-[#4a3623]">
                                                             &ldquo;{item.carta ?? item.respuesta}&rdquo;
                                                         </p>
+
+                                                        {item.deseo && (
+                                                            <p className="mt-2 truncate rounded-lg border border-[#9a7644]/25 bg-[#fffaf0]/70 px-2.5 py-1 text-[11px] font-semibold text-[#6b533b]">
+                                                                ✦ Deseo: {item.deseo}
+                                                            </p>
+                                                        )}
 
                                                         <div
                                                             className="mt-3 flex items-center justify-between border-t border-dashed border-[#9a7644]/30 pt-2">
