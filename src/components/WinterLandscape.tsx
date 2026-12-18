@@ -173,6 +173,11 @@ export function WinterLandscape({ tema = "night" }: { tema?: TemaPoloNorte }) {
             <stop offset="55%" stopColor="#f5b963" stopOpacity="0.45" />
             <stop offset="100%" stopColor="#f5b963" stopOpacity="0" />
           </radialGradient>
+          <linearGradient id="frozenLake" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor={isDay ? "#bae6fd" : "#7dd3fc"} stopOpacity="0.88" />
+            <stop offset="55%" stopColor={isDay ? "#7dd3fc" : "#38bdf8"} stopOpacity="0.8" />
+            <stop offset="100%" stopColor={isDay ? "#38bdf8" : "#1e40af"} stopOpacity="0.85" />
+          </linearGradient>
         </defs>
 
         {/* Silueta lejana de trineo con renos cerca de la luna */}
@@ -267,6 +272,24 @@ export function WinterLandscape({ tema = "night" }: { tema?: TemaPoloNorte }) {
           opacity="0.45"
         />
 
+        {/* Laguito helado con reflejos suaves */}
+        <g transform="translate(860, 444)">
+          {/* Orilla nevada */}
+          <ellipse cx="75" cy="18" rx="82" ry="19" fill="#dbe9fa" opacity="0.55" />
+          {/* Superficie del lago */}
+          <ellipse cx="75" cy="17" rx="74" ry="15" fill="url(#frozenLake)" />
+          {/* Reflejos de hielo */}
+          <path
+            d="M34 15 Q56 11 76 15 M92 19 Q110 16 124 19"
+            stroke="#f0f9ff"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            fill="none"
+            opacity="0.65"
+          />
+          <ellipse cx="52" cy="14" rx="14" ry="2.2" fill="#ffffff" opacity="0.35" />
+        </g>
+
         {/* Cabaña izquierda */}
         <g transform="translate(225, 355)">
           {/* Resplandor cálido en la nieve */}
@@ -329,23 +352,61 @@ export function WinterLandscape({ tema = "night" }: { tema?: TemaPoloNorte }) {
           <circle cx="602" cy="398" r="1.6" fill="#fda4af" opacity="0.85" />
         </g>
 
-        {/* Reno central (visible también en móvil) */}
-        <g transform="translate(792, 394) scale(-0.76, 0.76)" fill="#15233b">
-          <ellipse cx="22" cy="18" rx="13" ry="6.5" />
-          <rect x="12" y="21" width="2.6" height="13" rx="1" />
-          <rect x="17" y="22" width="2.4" height="12" rx="1" />
-          <rect x="27" y="22" width="2.4" height="12" rx="1" />
-          <rect x="31" y="21" width="2.6" height="13" rx="1" />
-          <path d="M11 16 L6 6 L11 5 L16 14 Z" />
-          <ellipse cx="6" cy="5.5" rx="5" ry="2.8" />
+        {/* Reno central (Rodolfo, visible también en móvil) */}
+        <g transform="translate(792, 394) scale(-0.76, 0.76)">
+          <ellipse cx="22" cy="18" rx="13" ry="6.5" fill="#8b5a3c" />
+          <ellipse cx="22" cy="21" rx="8" ry="2.6" fill="#d9c0a3" opacity="0.7" />
+          <rect x="12" y="21" width="2.6" height="13" rx="1" fill="#70442a" />
+          <rect x="17" y="22" width="2.4" height="12" rx="1" fill="#8b5a3c" />
+          <rect x="27" y="22" width="2.4" height="12" rx="1" fill="#70442a" />
+          <rect x="31" y="21" width="2.6" height="13" rx="1" fill="#8b5a3c" />
+          <path d="M11 16 L6 6 L11 5 L16 14 Z" fill="#8b5a3c" />
+          <ellipse cx="6" cy="5.5" rx="5" ry="2.8" fill="#9c6949" />
+          {/* Nariz roja brillante */}
+          <circle cx="1.2" cy="5.5" r="2.2" fill="#ef4444" />
+          <circle cx="1.2" cy="5.5" r="4.5" fill="#ef4444" opacity="0.35" />
+          {/* Astas */}
           <path
             d="M8 3 L6 -5 M6 -1 L3 -3 M6 -2 L9 -4 M10 3 L12 -4 M12 -1 L15 -3"
-            stroke="#15233b"
-            strokeWidth="1.5"
+            stroke="#d6b282"
+            strokeWidth="1.6"
             strokeLinecap="round"
             fill="none"
           />
-          <path d="M34 15 L38 12" stroke="#15233b" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M34 15 L38 12" stroke="#f3e5d0" strokeWidth="2.4" strokeLinecap="round" />
+        </g>
+
+        {/* Muñeco de nieve festivo */}
+        <g transform="translate(345, 388)">
+          {/* Sombra en la nieve */}
+          <ellipse cx="22" cy="48" rx="17" ry="4" fill="#1e3557" opacity="0.25" />
+          {/* Brazos de ramita */}
+          <path
+            d="M8 26 L-2 19 M1 21 L-2 16 M36 26 L46 19 M43 21 L47 16"
+            stroke="#6b4423"
+            strokeWidth="2"
+            strokeLinecap="round"
+            fill="none"
+          />
+          {/* Base e intermedia */}
+          <circle cx="22" cy="36" r="12" fill="#f1f5f9" stroke="#cbd5e1" strokeWidth="0.8" />
+          <circle cx="22" cy="22" r="9" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="0.8" />
+          {/* Botones de carbón */}
+          <circle cx="22" cy="29" r="1.4" fill="#1e293b" />
+          <circle cx="22" cy="35" r="1.4" fill="#1e293b" />
+          {/* Cabeza */}
+          <circle cx="22" cy="10" r="6.8" fill="#ffffff" stroke="#cbd5e1" strokeWidth="0.8" />
+          {/* Bufanda roja */}
+          <rect x="14.5" y="15" width="15" height="3.6" rx="1.8" fill="#b8292f" />
+          <path d="M25 17.5 L29 25 L25 26 L22.5 18 Z" fill="#b8292f" />
+          {/* Ojos y nariz de zanahoria */}
+          <circle cx="19.6" cy="9" r="1" fill="#1e293b" />
+          <circle cx="24.4" cy="9" r="1" fill="#1e293b" />
+          <polygon points="22,10.5 22,12.5 28,11.6" fill="#f97316" />
+          {/* Sombrero de copa */}
+          <rect x="13.5" y="3.5" width="17" height="2.4" rx="1" fill="#1e293b" />
+          <rect x="16" y="-4" width="12" height="8" rx="1.2" fill="#1e293b" />
+          <rect x="16" y="1.5" width="12" height="1.8" fill="#b8292f" />
         </g>
 
         {/* Pinos en primer plano con verde pino, nieve y luces suaves */}
@@ -385,58 +446,61 @@ export function WinterLandscape({ tema = "night" }: { tema?: TemaPoloNorte }) {
 
         {/* Renos en el paisaje */}
         {/* Reno 1 (izquierda, mirando hacia la cabaña) */}
-        <g transform="translate(462, 398) scale(0.85)" fill="#15233b">
+        <g transform="translate(462, 398) scale(0.85)">
           {/* Cuerpo */}
-          <ellipse cx="22" cy="18" rx="13" ry="6.5" />
+          <ellipse cx="22" cy="18" rx="13" ry="6.5" fill="#7c4a2d" />
+          <ellipse cx="22" cy="21" rx="8" ry="2.5" fill="#d9c0a3" opacity="0.65" />
           {/* Patas */}
-          <rect x="12" y="21" width="2.6" height="13" rx="1" />
-          <rect x="17" y="22" width="2.4" height="12" rx="1" />
-          <rect x="27" y="22" width="2.4" height="12" rx="1" />
-          <rect x="31" y="21" width="2.6" height="13" rx="1" />
+          <rect x="12" y="21" width="2.6" height="13" rx="1" fill="#633820" />
+          <rect x="17" y="22" width="2.4" height="12" rx="1" fill="#7c4a2d" />
+          <rect x="27" y="22" width="2.4" height="12" rx="1" fill="#633820" />
+          <rect x="31" y="21" width="2.6" height="13" rx="1" fill="#7c4a2d" />
           {/* Cuello y cabeza */}
-          <path d="M11 16 L6 6 L11 5 L16 14 Z" />
-          <ellipse cx="6" cy="5.5" rx="5" ry="2.8" />
+          <path d="M11 16 L6 6 L11 5 L16 14 Z" fill="#7c4a2d" />
+          <ellipse cx="6" cy="5.5" rx="5" ry="2.8" fill="#8f5838" />
           {/* Astas */}
           <path
             d="M8 3 L6 -5 M6 -1 L3 -3 M6 -2 L9 -4 M10 3 L12 -4 M12 -1 L15 -3"
-            stroke="#15233b"
-            strokeWidth="1.5"
+            stroke="#d6b282"
+            strokeWidth="1.6"
             strokeLinecap="round"
             fill="none"
           />
           {/* Cola */}
-          <path d="M34 15 L38 12" stroke="#15233b" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M34 15 L38 12" stroke="#f3e5d0" strokeWidth="2.4" strokeLinecap="round" />
         </g>
 
         {/* Reno 2 (izquierda, más pequeño / pastando) */}
-        <g transform="translate(508, 408) scale(0.68)" fill="#182843">
-          <ellipse cx="22" cy="18" rx="13" ry="6.5" />
-          <rect x="12" y="21" width="2.6" height="12" rx="1" />
-          <rect x="18" y="22" width="2.4" height="11" rx="1" />
-          <rect x="27" y="22" width="2.4" height="11" rx="1" />
-          <rect x="31" y="21" width="2.6" height="12" rx="1" />
-          <path d="M12 18 L5 24 L9 26 L16 19 Z" />
-          <ellipse cx="5" cy="25" rx="4.5" ry="2.5" />
-          <path d="M34 15 L38 13" stroke="#182843" strokeWidth="2.2" strokeLinecap="round" />
+        <g transform="translate(508, 408) scale(0.68)">
+          <ellipse cx="22" cy="18" rx="13" ry="6.5" fill="#9c6644" />
+          <ellipse cx="22" cy="21" rx="7.5" ry="2.4" fill="#e6d3b8" opacity="0.65" />
+          <rect x="12" y="21" width="2.6" height="12" rx="1" fill="#7f5135" />
+          <rect x="18" y="22" width="2.4" height="11" rx="1" fill="#9c6644" />
+          <rect x="27" y="22" width="2.4" height="11" rx="1" fill="#7f5135" />
+          <rect x="31" y="21" width="2.6" height="12" rx="1" fill="#9c6644" />
+          <path d="M12 18 L5 24 L9 26 L16 19 Z" fill="#9c6644" />
+          <ellipse cx="5" cy="25" rx="4.5" ry="2.5" fill="#ad7450" />
+          <path d="M34 15 L38 13" stroke="#f3e5d0" strokeWidth="2.4" strokeLinecap="round" />
         </g>
 
         {/* Reno 3 (derecha, cerca de la cabaña derecha) */}
-        <g transform="translate(1018, 396) scale(-0.88, 0.88)" fill="#15233b">
-          <ellipse cx="22" cy="18" rx="13" ry="6.5" />
-          <rect x="12" y="21" width="2.6" height="13" rx="1" />
-          <rect x="17" y="22" width="2.4" height="12" rx="1" />
-          <rect x="27" y="22" width="2.4" height="12" rx="1" />
-          <rect x="31" y="21" width="2.6" height="13" rx="1" />
-          <path d="M11 16 L6 6 L11 5 L16 14 Z" />
-          <ellipse cx="6" cy="5.5" rx="5" ry="2.8" />
+        <g transform="translate(1018, 396) scale(-0.88, 0.88)">
+          <ellipse cx="22" cy="18" rx="13" ry="6.5" fill="#8b5a3c" />
+          <ellipse cx="22" cy="21" rx="8" ry="2.5" fill="#d9c0a3" opacity="0.65" />
+          <rect x="12" y="21" width="2.6" height="13" rx="1" fill="#6f4329" />
+          <rect x="17" y="22" width="2.4" height="12" rx="1" fill="#8b5a3c" />
+          <rect x="27" y="22" width="2.4" height="12" rx="1" fill="#6f4329" />
+          <rect x="31" y="21" width="2.6" height="13" rx="1" fill="#8b5a3c" />
+          <path d="M11 16 L6 6 L11 5 L16 14 Z" fill="#8b5a3c" />
+          <ellipse cx="6" cy="5.5" rx="5" ry="2.8" fill="#9c6949" />
           <path
             d="M8 3 L6 -5 M6 -1 L3 -3 M6 -2 L9 -4 M10 3 L12 -4 M12 -1 L15 -3"
-            stroke="#15233b"
-            strokeWidth="1.5"
+            stroke="#d6b282"
+            strokeWidth="1.6"
             strokeLinecap="round"
             fill="none"
           />
-          <path d="M34 15 L38 12" stroke="#15233b" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M34 15 L38 12" stroke="#f3e5d0" strokeWidth="2.4" strokeLinecap="round" />
         </g>
       </svg>
     </div>
